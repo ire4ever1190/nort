@@ -45,6 +45,7 @@ proc initCombinator*[T](factory: proc (): Explorer[T]): Combinator[T] =
 
 proc bindTo*[T; R: tuple](comb: Combinator[T]): Combinator[R] =
   return initCombinator(proc (): Explorer[R] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[(T,)] {.closure.} =
       for val in comb.results(p):
         yield (val.parser, (val.value,))
@@ -58,6 +59,7 @@ template `$`*[T](comb: Combinator[T], name: untyped): untyped =
 proc trace*[T](comb: Combinator[T]): Combinator[T] =
   ## Utility function that echos the result of a combinator
   return initCombinator(proc (): Explorer[T] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[T] {.closure.} =
       var foundSomething = false
       for path in comb.results(p):
@@ -129,6 +131,10 @@ proc lazy*[T](comb: proc (): Combinator[T]): Combinator[T] =
     assert g.match("").get() == 0
 
   return initCombinator(proc (): Explorer[T] =
+    let
+      comb {.cursor.} = comb
+      # The iterator owns this generated grammar, but only borrows its parent.
+      generated = comb()
     iterator (p: Parser): ParseResult[T] {.closure.} =
-      yieldfrom comb().results(p)
+      yieldfrom generated.results(p)
   )

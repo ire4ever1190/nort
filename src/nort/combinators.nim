@@ -59,6 +59,9 @@ proc filter*[T](comb: Combinator[T], check: proc (value: T): bool): Combinator[T
     assert not g.test("world")
 
   initCombinator(proc (): Explorer[T] =
+    let
+      comb {.cursor.} = comb
+      check {.cursor.} = check
     iterator (p: Parser): ParseResult[T] {.closure.} =
       for res in comb.results(p):
         if check(res.value):
@@ -74,6 +77,9 @@ proc map*[T, R](comb: Combinator[T], op: proc (inp: T): R): Combinator[R] =
     assert g.match("hello").get() == "HELLO"
 
   return initCombinator(proc (): Explorer[R] =
+    let
+      comb {.cursor.} = comb
+      op {.cursor.} = op
     iterator (p: Parser): ParseResult[R] {.closure.} =
       for res in comb.results(p):
         yield (res.parser, op(res.value))
@@ -93,6 +99,7 @@ proc dot*(): Combinator[char] =
 proc succeed*[T](value: T): Combinator[T] =
   ## Combinator that always successeds and never comsumes input
   return initCombinator(proc (): Explorer[T] =
+    let value {.cursor.} = value
     iterator (p: Parser): ParseResult[T] {.closure.} =
       yield (p, value)
   )
@@ -124,6 +131,7 @@ proc expect*(expect: string): Combinator[string] =
     assert g.match("bar").isNone()
 
   return initCombinator(proc (): Explorer[string] =
+    let expect {.cursor.} = expect
     iterator (p: Parser): ParseResult[string] {.closure.} =
       if Some(res) ?== p.continuesWith(expect):
         yield res
@@ -155,6 +163,7 @@ proc just*[T](comb: Combinator[T]): Combinator[T] =
     assert not g.test("hello world")
 
   return initCombinator(proc (): Explorer[T] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[T] {.closure.} =
       for res in comb.results(p):
         if res.parser.len == 0: # No input left
@@ -169,6 +178,9 @@ proc `<*>`*[L, R](left: Combinator[L], right: Combinator[R]): Combinator[tuple[l
   ## Joins two combinators and returns a tuple of both parsed values.
   ## The [*] series of operators are more user friendly by flattening the returned values
   return initCombinator(proc (): Explorer[tuple[left: L, right: R]] =
+    let
+      left {.cursor.} = left
+      right {.cursor.} = right
     iterator (parser: Parser): ParseResult[tuple[left: L, right: R]] {.closure.} =
       for (newParser, leftValue) in left.results(parser):
         for (finalParser, rightValue) in right.results(newParser):
@@ -247,6 +259,7 @@ proc any*[T: tuple](options: T): Combinator[mapAny(T)] =
   ## Named branch of what to expect
   type Ret = result.T
   return initCombinator(proc (): Explorer[Ret] =
+    let options {.cursor.} = options
     iterator (p: Parser): ParseResult[Ret] {.closure.} =
       for field, comb in options.fieldPairs:
         block:
@@ -267,6 +280,7 @@ proc any*[T](options: varargs[Combinator[T]]): Combinator[T] =
   # Just implemented as the union of all possible values
   let opts = @options
   return initCombinator(proc (): Explorer[T] =
+    let opts {.cursor.} = opts
     iterator (p: Parser): ParseResult[T] {.closure.} =
       for combinator in opts:
         yieldfrom combinator.results(p)
@@ -325,6 +339,7 @@ proc `not`*(comb: Combinator): Combinator[Void] =
     assert g.test("goodbye")
 
   return initCombinator(proc (): Explorer[Void] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[Void] {.closure.} =
       for item in comb.results(p):
         return # Something was found, means we don't match
@@ -340,6 +355,7 @@ proc `*`*[T](comb: Combinator[T]): Combinator[Chain[T]] =
     assert g.test("heyhey")
 
   return initCombinator(proc (): Explorer[Chain[T]] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[Chain[T]] {.closure.} =
       # We want to not materialise all the results ahead of time cause that would
       # just create duplicate memory e.g. [a], [a, b], [a, b, c]
@@ -419,6 +435,7 @@ proc longest*[T](comb: Combinator[T]): Combinator[Chain[T]] =
     assert not longestG.test("abc")
 
   return initCombinator(proc (): Explorer[Chain[T]] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[Chain[T]] {.closure.} =
       var positions: seq[Parser] = @[p]
       var values: seq[T] = @[]
@@ -450,6 +467,7 @@ proc longest*[T](comb: Combinator[T]): Combinator[Chain[T]] =
 proc cut*[T](comb: Combinator[T]): Combinator[T] =
   ## Returns the first match. Use this to prevent backtracking
   return initCombinator(proc (): Explorer[T] =
+    let comb {.cursor.} = comb
     iterator (p: Parser): ParseResult[T] {.closure.} =
       for i in comb.results(p):
         yield i
