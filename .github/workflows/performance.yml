@@ -1,0 +1,47 @@
+name: Benchmarking
+
+on:
+  pull_request:
+
+permissions:
+  pull-requests: write
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    name: Benchmark performance
+    steps:
+      - name: Setup Nim Enviroment
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          use-nightlies: true
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          nim-version: stable
+
+      - name: Configure nim
+        run: nimble setup -y
+
+      - name: Candidate
+        run: |
+          echo "##### Candidate" > comment.md
+          echo '```' >> comment.md
+          nim r benchmark >> comment.md
+          echo '```' >> comment.md
+
+      - name: Baseline
+        run: |
+          git checkout devel
+          echo "##### Baseline" >> comment.md
+          echo '```' >> comment.md
+          nim r benchmark >> comment.md
+          echo '```' >> comment.md
+
+      - name: Comment results
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          file-path: comment.md
+          comment-tag: execution
