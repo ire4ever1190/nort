@@ -34,7 +34,7 @@ jobs:
 
       - name: Baseline
         run: |
-          git checkout main
+          git checkout devel
           echo "##### Baseline" >> comment.md
           echo "```" >> comment.md
           nim r benchmark >> comment.md
