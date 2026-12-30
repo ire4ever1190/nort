@@ -28,17 +28,17 @@ jobs:
       - name: Candidate
         run: |
           echo "##### Candidate" > comment.md
-          echo "```" >>> comment.md
+          echo "```" >> comment.md
           nim r benchmark >> comment.md
-          echo "```" >>> comment.md
+          echo "```" >> comment.md
 
       - name: Baseline
         run: |
           git checkout main
           echo "##### Baseline" >> comment.md
-          echo "```" >>> comment.md
+          echo "```" >> comment.md
           nim r benchmark >> comment.md
-          echo "```" >>> comment.md
+          echo "```" >> comment.md
 
       - name: Comment results
         uses: thollander/actions-comment-pull-request@v3
